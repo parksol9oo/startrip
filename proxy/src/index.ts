@@ -103,13 +103,22 @@ export default {
     } catch {
       return json({ error: "upstream", status: 0 }, 502, cors);
     }
-    if (res.status === 429) return json({ error: "rate_limited" }, 429, cors);
-    if (res.status === 401 || res.status === 403) return json({ error: "server_auth" }, 500, cors);
     if (!res.ok) {
-      // 키가 틀리면 Gemini 는 400 + API_KEY_INVALID 로 답해요.
-      const t = await res.text().catch(() => "");
-      if (t.includes("API_KEY_INVALID")) return json({ error: "server_auth" }, 500, cors);
-      return json({ error: "upstream", status: res.status }, 502, cors);
+      // Gemini 오류의 종류(status·reason)만 돌려줘요. 키 값은 절대 담기지 않아요.
+      let reason = "";
+      let gStatus = "";
+      try {
+        const e = (await res.json()) as {
+          error?: { status?: string; details?: { reason?: string }[] };
+        };
+        gStatus = e.error?.status ?? "";
+        reason = e.error?.details?.find((d) => d.reason)?.reason ?? "";
+      } catch {}
+      if (res.status === 429) return json({ error: "rate_limited", reason: gStatus }, 429, cors);
+      if (res.status === 401 || res.status === 403 || reason === "API_KEY_INVALID") {
+        return json({ error: "server_auth", status: res.status, reason: reason || gStatus }, 500, cors);
+      }
+      return json({ error: "upstream", status: res.status, reason: reason || gStatus }, 502, cors);
     }
 
     try {
