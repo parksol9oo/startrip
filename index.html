@@ -632,6 +632,8 @@ function adWrap(S,h){ if(isPrem(S)) return h; const k=h.indexOf('<div class="scr
 fresh();
 const ph=document.getElementById("ph");
 setTimeout(applyMotion,0);
+/* 바깥 링크 열기: 앱인토스에서는 토스 SDK(Device.openURL)로 기기 브라우저 · 카카오톡 앱에서 열고, 웹에서는 새 탭으로 열어요. */
+function openExt(url){ try{ const D=window.TossDevice; if(D&&typeof D.openURL==="function"){ D.openURL(url).catch(()=>window.open(url,"_blank","noopener")); return; } }catch(e){} window.open(url,"_blank","noopener"); }
 const G=()=>S.goals[S.gi];
 const cur=g=>{ g=g||G(); if(!g) return null; const p=g.tasks[g.pick]; return (p&&p.st!=="done")?p:g.tasks.find(t=>t.st!=="done"); };
 const km=s=>(s*0.1).toFixed(1);
@@ -1207,7 +1209,7 @@ ph.addEventListener("click",e=>{
   if(d.a==="ntLater"){ PREF.notif.later=!PREF.notif.later; savePref(); render(); return; }
   if(d.a&&(d.a.startsWith("peF_")||d.a.startsWith("peG_"))){ const ni=ph.querySelector("#peNick"); if(ni) S.peNick=ni.value; S.peSel=d.a.startsWith("peF_")?{t:"base",f:d.a.slice(4)}:{t:"goal",i:+d.a.slice(4)}; render(); return; }
   if(d.a==="peSave"){ const ni=ph.querySelector("#peNick"); const v=(ni?ni.value:PREF.nick).trim(); if(!v){ S.toast="닉네임을 적어주세요"; render(); return; } PREF.nick=v.slice(0,12); const ps=S.peSel; if(ps&&ps.t==="base"){ PREF.friend=ps.f; PREF.prof={t:"base"}; } else if(ps&&ps.t==="goal"&&S.goals[ps.i]){ const g=S.goals[ps.i]; PREF.prof={t:"goal",title:g.title,look:goalLook(g)}; } S.peSel=null; savePref(); S.toast="프로필을 저장했어요"; go("me","저장"); return; }
-  if(d.a==="ctKakao"){ S.toast="오픈채팅 링크를 연결할 자리예요"; render(); return; }
+  if(d.a==="ctKakao"){ openExt("https://open.kakao.com/o/sz8CIoZi"); return; }
   if(d.a==="ctMail"){ S.toast="team.learners.high@gmail.com 으로 메일을 보내요"; render(); return; }
   if(d.a==="ctForm"){ S.toast="의견 설문 링크를 연결할 자리예요"; render(); return; }
   if(d.a==="premiumOpen"){ go("premium","마이 › 프리미엄 Startrip"); return; }
