@@ -181,7 +181,7 @@ view=function(S){ if(S.view==="reveal") return revealView(S); let h=__viewAd(S);
   return h; };
 /* 쪼개기 AI 연결 ─ AI_API 에 배포한 프록시(proxy/ 폴더, Cloudflare Worker) 주소를 넣어요. 예) "https://startrip-split.<계정>.workers.dev"
    비워 두면 claude.ai 아티팩트 런타임(window.claude)을 시도하고, 그것도 없으면 예시 단계(SPLIT)로 보여줘요. */
-const AI_API="https://startrip-split.startrip-app.workers.dev";
+const AI_API="https://startrip-split.startrip-learners.workers.dev";
 let aiSample=null; try{ if(window.claude&&claude.use) claude.use("sample").then(f=>{aiSample=f;}).catch(()=>{}); }catch(e){}
 let splitReq=0;
 function cleanSteps(r,n){ const arr=(Array.isArray(r)?r:(r&&Array.isArray(r.steps)?r.steps:[])).map(x=>String(x).trim()).filter(Boolean).slice(0,n); if(arr.length<2) throw {code:"bad_output"}; return arr; }
