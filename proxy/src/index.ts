@@ -1,12 +1,9 @@
 // startrip 쪼개기 프록시 (Cloudflare Worker)
-// 브라우저(index.html)가 { goal, level } 을 POST 하면 Claude 가 단계 배열을 돌려줘요.
+// 브라우저(index.html)가 { goal, level } 을 POST 하면 Gemini 가 단계 배열을 돌려줘요.
 // API 키는 이 Worker 의 secret 에만 있고, 정적 페이지에는 절대 들어가지 않아요.
-import Anthropic from "@anthropic-ai/sdk";
-import { z } from "zod";
-import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 
 interface Env {
-  ANTHROPIC_API_KEY: string;
+  GEMINI_API_KEY: string;
   ALLOWED_ORIGINS?: string;
   MODEL?: string;
 }
@@ -75,33 +72,60 @@ export default {
     }
     const [name, desc, n] = LEVELS[level];
 
-    const Steps = z.object({ steps: z.array(z.string()).min(n).max(n) });
-    const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
+    const model = env.MODEL || "gemini-3.5-flash-lite";
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+    const payload = {
+      systemInstruction: { parts: [{ text: SYSTEM }] },
+      contents: [
+        {
+          role: "user",
+          parts: [{ text: `목표: "${goal}"\n쪼개기 크기: ${name} (${desc})\n정확히 ${n}개 단계로 나눠줘.` }],
+        },
+      ],
+      generationConfig: {
+        maxOutputTokens: 1024,
+        responseMimeType: "application/json",
+        responseSchema: {
+          type: "OBJECT",
+          properties: { steps: { type: "ARRAY", items: { type: "STRING" } } },
+          required: ["steps"],
+        },
+      },
+    };
+
+    let res: Response;
+    try {
+      res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
+        body: JSON.stringify(payload),
+      });
+    } catch {
+      return json({ error: "upstream", status: 0 }, 502, cors);
+    }
+    if (res.status === 429) return json({ error: "rate_limited" }, 429, cors);
+    if (res.status === 401 || res.status === 403) return json({ error: "server_auth" }, 500, cors);
+    if (!res.ok) {
+      // 키가 틀리면 Gemini 는 400 + API_KEY_INVALID 로 답해요.
+      const t = await res.text().catch(() => "");
+      if (t.includes("API_KEY_INVALID")) return json({ error: "server_auth" }, 500, cors);
+      return json({ error: "upstream", status: res.status }, 502, cors);
+    }
 
     try {
-      const res = await client.messages.parse({
-        model: env.MODEL || "claude-haiku-5-5",
-        max_tokens: 1024,
-        output_config: { effort: "low", format: zodOutputFormat(Steps) },
-        system: SYSTEM,
-        messages: [
-          {
-            role: "user",
-            content: `목표: "${goal}"\n쪼개기 크기: ${name} (${desc})\n정확히 ${n}개 단계로 나눠줘.`,
-          },
-        ],
-      });
-      if (res.stop_reason === "refusal" || !res.parsed_output) {
-        return json({ error: "no_output" }, 502, cors);
-      }
-      const steps = res.parsed_output.steps.map((s) => s.trim()).filter(Boolean).slice(0, n);
+      const data = (await res.json()) as {
+        candidates?: { content?: { parts?: { text?: string }[] } }[];
+      };
+      const text = (data.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? "").join("");
+      const parsed = JSON.parse(text) as { steps?: unknown };
+      const steps = (Array.isArray(parsed.steps) ? parsed.steps : [])
+        .map((x) => String(x).trim())
+        .filter(Boolean)
+        .slice(0, n);
       if (steps.length < 2) return json({ error: "no_output" }, 502, cors);
       return json({ steps }, 200, cors);
-    } catch (e) {
-      if (e instanceof Anthropic.RateLimitError) return json({ error: "rate_limited" }, 429, cors);
-      if (e instanceof Anthropic.AuthenticationError) return json({ error: "server_auth" }, 500, cors);
-      if (e instanceof Anthropic.APIError) return json({ error: "upstream", status: e.status }, 502, cors);
-      return json({ error: "unknown" }, 500, cors);
+    } catch {
+      return json({ error: "no_output" }, 502, cors);
     }
   },
 } satisfies ExportedHandler<Env>;

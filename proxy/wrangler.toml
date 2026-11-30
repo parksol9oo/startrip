@@ -8,8 +8,8 @@ compatibility_flags = ["nodejs_compat"]
 # "null" 은 index.html 을 더블클릭(file://)으로 열었을 때의 origin 이에요. 사이트를 공개할 때는 빼는 게 안전해요.
 # 앱인토스(appName: startrip): 정식 출시 · 콘솔 QR 테스트 origin (SDK 3.x 두 가지 도메인 모두)
 ALLOWED_ORIGINS = "https://parksol9oo.github.io,null,https://startrip.apps.tossmini.com,https://startrip.private-apps.tossmini.com,https://startrip.web.tossmini.com,https://startrip.private-web.tossmini.com"
-MODEL = "claude-haiku-5-5"
+MODEL = "gemini-3.5-flash-lite"
 
 # 비밀 값은 vars 가 아니라 secret 으로 넣어요:
-#   npx wrangler secret put ANTHROPIC_API_KEY
-# 로컬 개발은 proxy/.dev.vars 파일에 ANTHROPIC_API_KEY=... 한 줄.
+#   npx wrangler secret put GEMINI_API_KEY   (Google AI Studio 에서 발급)
+# 로컬 개발은 proxy/.dev.vars 파일에 GEMINI_API_KEY=... 한 줄.
