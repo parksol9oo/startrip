@@ -1445,6 +1445,10 @@ tZ.onclick=()=>tab("zero"); tP.onclick=()=>tab("free"); tPr.onclick=()=>tab("pre
   setInterval(()=>{ if(S&&S.running) snap(); },5000);                                /* 걷는 동안 타이머는 화면을 다시 그리지 않아서 따로 저장 */
   window.addEventListener("pagehide",snap); document.addEventListener("visibilitychange",()=>{ if(document.hidden) snap(); });
   if(load()) render();
+  /* 앱인토스 '주요 기능' 딥링크: intoss://startrip?feature=split → 할 일 입력(목표 쪼개기) 화면으로 바로 열어요.
+     '새 목표' 버튼을 누른 것과 똑같이 처리해서, 목표 슬롯이 가득 찼으면 안내 화면이 떠요. */
+  if(q.get("feature")==="split") setTimeout(()=>{ if(S.view==="splash"){ S.auSplashFired=true; S.newUser=false; }
+    const b=document.createElement("button"); b.dataset.a="new"; b.style.display="none"; ph.appendChild(b); b.click(); b.remove(); },0);
   /* 자동 업데이트: 홈 화면 앱은 iOS 가 재워 뒀다 그대로 깨워서 새 배포가 반영되지 않아요.
      앱이 다시 보일 때 서버의 index.html 수정 시각(Last-Modified)을 캐시 없이 확인하고, 지금 떠 있는 문서보다 새로우면
      홈 · 탭 화면처럼 안전한 시점에 저장 후 새로 불러와요. 걷는 중 · 입력 중에는 미뤄 뒀다가 홈으로 돌아오면 적용해요. */
