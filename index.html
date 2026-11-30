@@ -1408,6 +1408,33 @@ document.getElementById("emptyBtn").addEventListener("click",emptyStart);
 tZ.onclick=()=>tab("zero"); tP.onclick=()=>tab("free"); tPr.onclick=()=>tab("prem"); tF.onclick=()=>tab("flow"); planNote();
 
 /* 앱 모드: test.html 이 index.html?app 으로 보내요. ?app=zero(기본·처음 시작) | free | prem */
+/* 행동 이벤트 기록 (GA4) ─ GA_ID 에 GA4 측정 ID(G-XXXXXXXXXX)를 넣으면 켜져요. 비워 두면 아무것도 보내지 않아요.
+   사용자가 적은 할 일 내용(제목 · 단계 문장)은 절대 보내지 않고, 화면 이동과 단계 수 같은 숫자만 보내요.
+   확인용: 브라우저 콘솔에서 window.TRACK_DEBUG=true 로 두면 보내는 이벤트가 콘솔에 찍혀요.
+   핵심 지표: 첫 걸음 출발률 = first_step_start ÷ goal_create · 목표 도달률 = goal_arrive ÷ first_step_start */
+const GA_ID="";
+const track=(()=>{ const plat=window.APPS_IN_TOSS?"toss":(new URLSearchParams(location.search).has("app")?"web_app":"web"); let on=false;
+  if(GA_ID){ try{ window.dataLayer=window.dataLayer||[]; window.gtag=function(){ dataLayer.push(arguments); }; gtag("js",new Date()); gtag("config",GA_ID,{platform:plat});
+    const sc=document.createElement("script"); sc.async=true; sc.src="https://www.googletagmanager.com/gtag/js?id="+encodeURIComponent(GA_ID); document.head.appendChild(sc); on=true; }catch(e){} }
+  return (name,p)=>{ try{ const prm=Object.assign({platform:plat},p||{}); if(on) gtag("event",name,prm); if(window.TRACK_DEBUG) console.log("[track]",name,prm); }catch(e){} }; })();
+(()=>{ const prevGo=go; const FLOW=["friend","level","splitting","list","lvlPrem","micSheet","goalCap"];
+  go=function(v,label){ const pv=S&&S.view; const r=prevGo.apply(this,arguments); if(pv===v) return r;
+    try{ const g=G(), tasks=(g&&Array.isArray(g.tasks))?g.tasks:[], done=tasks.filter(t=>t.st==="done").length;
+      track("view_change",{screen:v,from:pv||""});
+      if(v==="input"&&pv==="splitting") track("split_cancel");
+      else if(v==="input"&&!FLOW.includes(pv)) track("goal_new");
+      else if(v==="splitting") track("split_request",{level:S.draft?S.draft.level:-1});
+      else if(v==="list"&&pv==="splitting") track("split_done",{steps:(S.draft&&S.draft.tasks||[]).length,ai:/^AI/.test(label||"")});
+      else if(v==="setup"&&pv==="list") track("goal_create",{steps:tasks.length});
+      else if(v==="run"&&pv!=="rest"&&pv!=="bag"){ track("walk_start",{step:done+1,steps:tasks.length,minutes:S.minutes||0}); if(done===0) track("first_step_start",{steps:tasks.length}); }
+      else if(v==="rest") track("walk_pause");
+      else if(v==="summary") track("step_done",{done,steps:tasks.length});
+      else if(v==="gift") track("gift_get");
+      else if(v==="arrive") track("goal_arrive",{steps:tasks.length});
+      else if(v==="share") track("share_open");
+      else if(v==="premium") track("premium_view",{from:pv||""});
+      else if(v==="premiumDone") track("premium_notify_done");
+    }catch(e){} return r; }; })();
 (function(){ const q=new URLSearchParams(location.search); if(!q.has("app")) return;
   const m={zero:"zero",free:"free",prem:"prem"}[q.get("app")]||"zero"; document.documentElement.classList.add("app"); window.APP_SKIP_AUTH=true; /* 유저테스트 단계: 로그인 없이 스플래시 → 홈 */ tab(m);
   /* 앱 모드 자동 저장: 화면이 바뀔 때마다 상태(S)를 이 기기의 localStorage 에 저장하고, 다시 열면 이어서 보여줘요.
