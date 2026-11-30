@@ -1412,7 +1412,7 @@ tZ.onclick=()=>tab("zero"); tP.onclick=()=>tab("free"); tPr.onclick=()=>tab("pre
    사용자가 적은 할 일 내용(제목 · 단계 문장)은 절대 보내지 않고, 화면 이동과 단계 수 같은 숫자만 보내요.
    확인용: 브라우저 콘솔에서 window.TRACK_DEBUG=true 로 두면 보내는 이벤트가 콘솔에 찍혀요.
    핵심 지표: 첫 걸음 출발률 = first_step_start ÷ goal_create · 목표 도달률 = goal_arrive ÷ first_step_start */
-const GA_ID="";
+const GA_ID="G-9W3R7HY14M";
 const track=(()=>{ const plat=window.APPS_IN_TOSS?"toss":(new URLSearchParams(location.search).has("app")?"web_app":"web"); let on=false;
   if(GA_ID){ try{ window.dataLayer=window.dataLayer||[]; window.gtag=function(){ dataLayer.push(arguments); }; gtag("js",new Date()); gtag("config",GA_ID,{platform:plat});
     const sc=document.createElement("script"); sc.async=true; sc.src="https://www.googletagmanager.com/gtag/js?id="+encodeURIComponent(GA_ID); document.head.appendChild(sc); on=true; }catch(e){} }
