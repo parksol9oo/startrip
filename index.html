@@ -1345,6 +1345,31 @@ ph.addEventListener("scroll",e=>{ const t=e.target; if(!t||t.id!=="peTrack") ret
   ph.addEventListener("mousedown",e=>{ if(Date.now()-tch<800||e.button!==0) return; begin(e.clientX,e.clientY,e.target); });
   window.addEventListener("mouseup",e=>{ if(Date.now()-tch<800) return; end(e.clientX,e.clientY); });
   ph.addEventListener("click",e=>{ if(eat){ e.stopPropagation(); e.preventDefault(); } },true);
+  window.__swipeBack=swipeBack;
+})();
+/* 앱인토스: 토스 내비게이션 바의 뒤로가기만 쓰고, 화면 안 뒤로가기(←) 버튼은 숨겨요. (검수 기준: 뒤로가기 버튼 중복 금지)
+   숨긴 버튼은 그대로 남겨 두고, 토스 뒤로가기(popstate)가 오면 그 버튼을 대신 눌러 화면마다의 뒤로가기 동작을 그대로 써요.
+   홈 · 탭 화면에서는 토스 기본 동작(미니앱 닫기)에 맡겨요. */
+(()=>{ if(!window.APPS_IN_TOSS) return;
+  document.documentElement.classList.add("ait");
+  const st=document.createElement("style");
+  st.textContent='html.ait #ph [aria-label="뒤로"]{position:absolute!important;width:1px!important;height:1px!important;min-width:0!important;padding:0!important;margin:0!important;overflow:hidden!important;clip-path:inset(50%)!important;opacity:0!important;pointer-events:none!important}';
+  document.head.appendChild(st);
+  const TOP=["home","bagTab","rec","me","splash"];                 /* 여기서는 뒤로가기 = 미니앱 닫기 */
+  const HOLD=["gift","arrive","reveal","summary","dist","premiumDone"]; /* 결과 화면: 기록이 끊기지 않게 화면 버튼으로만 넘어가요 */
+  let guard=false, skip=false;
+  const sync=()=>{ const need=!TOP.includes(S.view);
+    if(need&&!guard){ try{ history.pushState({ait:1},""); guard=true; }catch(e){} }
+    else if(!need&&guard){ guard=false; skip=true; try{ history.back(); }catch(e){ skip=false; } } };
+  const prev=render; render=function(){ prev.apply(this,arguments); sync(); };
+  window.addEventListener("popstate",()=>{
+    if(skip){ skip=false; return; }
+    guard=false; const v=S.view;
+    if(TOP.includes(v)) return;
+    if(v==="run"||v==="rest"){ const ex=ph.querySelector('[data-a="exit"]'); if(ex){ ex.click(); return; } }
+    if(HOLD.includes(v)){ S.toast="화면 아래 버튼을 눌러 이어가 주세요"; render(); return; }
+    if(!(window.__swipeBack&&window.__swipeBack())) go("home","토스 뒤로가기 → 홈");
+    sync(); });
 })();
 
 const BGN={desert:"사막",beach:"바닷가",snow:"설국",jungle:"정글",city:"도시",forest:"숲"};
